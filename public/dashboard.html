@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Dashboard</title>
+<style>
+body{background:#0a0a0f;color:#eee;font-family:sans-serif;padding:2rem}
+.card{background:#14141f;border:1px solid #6b21a8;border-radius:12px;padding:1rem;margin:1rem 0}
+input,button{padding:.6rem;border-radius:8px;border:1px solid #333;background:#1e1e2e;color:#eee;margin:.3rem}
+button{background:linear-gradient(90deg,#7c3aed,#a855f7);border:none;cursor:pointer}
+</style></head>
+<body>
+<h2 style="color:#a855f7">TEAM CTK'S Dashboard</h2>
+<div class="card">
+  <h3>Add Bot Token</h3>
+  <input id="token" placeholder="Discord user token" size="60">
+  <button onclick="addBot()">Connect</button>
+  <div id="addMsg"></div>
+</div>
+<div class="card">
+  <h3>Bots</h3>
+  <div id="bots">Loading...</div>
+</div>
+<script>
+async function loadBots(){
+  const r = await fetch('/api/bots');
+  if(r.status===401){ location.href='/login.html'; return; }
+  const list = await r.json();
+  bots.innerHTML = list.map(b => `
+    <div style="margin:.4rem 0">
+      <b>${b.bot_name || 'Unknown'}</b> (${b.bot_id || '-'}) —
+      <span style="color:${b.status==='online'?'#4ade80':'#f87171'}">${b.status}</span>
+      <input placeholder="Channel ID" id="ch-${b.id}" size="20">
+      <button onclick="join(${b.id})">Join Voice</button>
+    </div>`).join('') || 'No bots';
+}
+async function addBot(){
+  const r = await fetch('/api/bots',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({token:token.value})});
+  const d = await r.json();
+  addMsg.textContent = d.ok ? 'Connected' : d.error;
+  loadBots();
+}
+async function join(id){
+  const ch = document.getElementById('ch-'+id).value;
+  const r = await fetch(`/api/bots/${id}/join`,{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({channelId:ch})});
+  const d = await r.json();
+  alert(d.ok ? 'Joined' : d.error);
+}
+loadBots();
+</script></body></html>
