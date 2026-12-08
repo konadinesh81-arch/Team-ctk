@@ -1,4 +1,5 @@
 require('dotenv').config();
+const path = require('path');
 const express = require('express');
 const session = require('express-session');
 const bcrypt = require('bcrypt');
@@ -10,7 +11,10 @@ const { db, encrypt, decrypt } = require('./database');
 const app = express();
 app.set('trust proxy', 1);              // Render sits behind a proxy
 app.use(express.json());
-app.use(express.static('public'));
+
+// Serve static files from the 'public' folder
+app.use(express.static(path.join(__dirname, 'public')));
+
 app.use(session({
   secret: process.env.SESSION_SECRET || 'dev',
   resave: false,
@@ -21,6 +25,17 @@ app.use(session({
     secure: process.env.NODE_ENV === 'production'   // HTTPS on Render
   }
 }));
+
+// ---- Root Route Fix ----
+// This tells Express what to show when someone visits the main URL (/)
+app.get('/', (req, res) => {
+  // If already logged in, send to dashboard, otherwise send to login
+  if (req.session.userId) {
+    res.sendFile(path.join(__dirname, 'public', 'dashboard.html'));
+  } else {
+    res.sendFile(path.join(__dirname, 'public', 'login.html'));
+  }
+});
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -77,7 +92,7 @@ async function connectBot(botId) {
   clients.set(botId, client);
   db.prepare("UPDATE bots SET bot_name=?, bot_id=?, status='online' WHERE id=?")
     .run(client.user.username, client.user.id, botId);
-  // Mark offline if the client drops
+  
   client.on('disconnect', () => {
     clients.delete(botId);
     db.prepare("UPDATE bots SET status='offline' WHERE id=?").run(botId);
@@ -100,7 +115,7 @@ app.post('/api/bots', requireAuth, requireRole('admin'), async (req, res) => {
   }
 });
 
-// List bots — token_encrypted is never selected
+// List bots
 app.get('/api/bots', requireAuth, (req, res) => {
   const rows = db.prepare('SELECT id, bot_name, bot_id, status, owner_id FROM bots').all();
   res.json(rows);
