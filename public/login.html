@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>TEAM CTK'S Login</title>
+<style>
+body{background:#0a0a0f;color:#eee;font-family:sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0}
+.box{background:#14141f;padding:2rem;border-radius:12px;border:1px solid #6b21a8;box-shadow:0 0 30px #6b21a855;width:320px}
+h2{color:#a855f7;text-align:center}
+input,button{width:100%;padding:.7rem;margin:.4rem 0;border-radius:8px;border:1px solid #333;background:#1e1e2e;color:#eee;box-sizing:border-box}
+button{background:linear-gradient(90deg,#7c3aed,#a855f7);border:none;cursor:pointer;font-weight:bold}
+#msg{color:#f87171;text-align:center;min-height:1.2em}
+</style></head>
+<body><div class="box">
+<h2>TEAM CTK'S</h2>
+<input id="u" placeholder="Username">
+<input id="p" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<div id="msg"></div>
+<script>
+async function login(){
+  const r = await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username:u.value,password:p.value})});
+  const d = await r.json();
+  if(d.success){ location.href='/dashboard.html'; } else { msg.textContent = d.error; }
+}
+</script></div></body></html>
